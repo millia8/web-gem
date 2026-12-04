@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator & Game SOS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi CSS Tambahan untuk Animasi dan Tampilan Game */
+        body {
+            background-color: #090d16;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+
+        /* Animasi pop saat huruf diletakkan di papan SOS */
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Animasi garis coretan SOS */
+        @keyframes drawLine {
+            from { stroke-dashoffset: 1000; }
+            to { stroke-dashoffset: 0; }
+        }
+        .sos-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 0;
+            animation: drawLine 0.4s ease-out forwards;
+        }
+
+        /* Efek tombol tekan */
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+
+        /* Custom Scrollbar untuk riwayat kalkulator */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.8);
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col items-center justify-between p-4 sm:p-6 selection:bg-sky-500 selection:text-white">
+
+    <!-- Header & Navigasi Tab -->
+    <header class="w-full max-w-lg mx-auto mb-6">
+        <div class="flex flex-col items-center text-center mb-5">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                Multi-App Hub
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">Alat hitung cepat & permainan klasik dalam satu tempat</p>
+        </div>
+
+        <!-- Tab Switcher -->
+        <nav class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl shadow-xl">
+            <button id="tab-calc" onclick="switchTab('calc')" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20">
+                <i class="fa-solid fa-calculator"></i>
+                <span>Kalkulator</span>
+            </button>
+            <button id="tab-sos" onclick="switchTab('sos')" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                <i class="fa-solid fa-gamepad"></i>
+                <span>Game SOS</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="w-full max-w-lg mx-auto flex-grow flex flex-col justify-center">
+        
+        <!-- ==================== FITUR 1: KALKULATOR ==================== -->
+        <section id="section-calc" class="w-full bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl transition-all duration-300">
+            
+            <!-- Layar Kalkulator -->
+            <div class="bg-slate-950/90 border border-slate-800/90 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col justify-end items-end min-h-[120px] shadow-inner overflow-hidden">
+                <!-- Riwayat / Ekspresi Saat Ini -->
+                <div id="calc-history" class="text-slate-400 font-mono text-sm sm:text-base h-6 mb-1 overflow-x-auto whitespace-nowrap max-w-full text-right">
+                    <!-- Diisi oleh JS -->
+                </div>
+                <!-- Angka Utama -->
+                <div id="calc-display" class="text-white font-mono text-3xl sm:text-4xl font-bold tracking-tight overflow-x-auto whitespace-nowrap max-w-full text-right">
+                    0
+                </div>
+            </div>
+
+            <!-- Keypad Kalkulator -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+                <!-- Baris 1 -->
+                <button onclick="clearCalculator()" class="btn-press col-span-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 font-semibold py-3.5 sm:py-4 rounded-2xl text-lg transition-colors">
+                    C
+                </button>
+                <button onclick="deleteLast()" class="btn-press bg-slate-800/80 hover:bg-slate-700/80 text-amber-400 border border-slate-700/50 font-semibold py-3.5 sm:py-4 rounded-2xl text-lg transition-colors" aria-label="Hapus satu karakter">
+                    <i class="fa-solid fa-delete-left"></i>
+                </button>
+                <button onclick="appendOperator('/')" class="btn-press bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 font-bold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">
+                    ÷
+                </button>
+
+                <!-- Baris 2 -->
+                <button onclick="appendNumber('7')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">7</button>
+                <button onclick="appendNumber('8')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">8</button>
+                <button onclick="appendNumber('9')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">9</button>
+                <button onclick="appendOperator('*')" class="btn-press bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 font-bold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">
+                    ×
+                </button>
+
+                <!-- Baris 3 -->
+                <button onclick="appendNumber('4')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">4</button>
+                <button onclick="appendNumber('5')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">5</button>
+                <button onclick="appendNumber('6')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">6</button>
+                <button onclick="appendOperator('-')" class="btn-press bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 font-bold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">
+                    −
+                </button>
+
+                <!-- Baris 4 -->
+                <button onclick="appendNumber('1')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">1</button>
+                <button onclick="appendNumber('2')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">2</button>
+                <button onclick="appendNumber('3')" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">3</button>
+                <button onclick="appendOperator('+')" class="btn-press bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 font-bold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">
+                    +
+                </button>
+
+                <!-- Baris 5 -->
+                <button onclick="appendNumber('0')" class="btn-press col-span-2 bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-semibold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">0</button>
+                <button onclick="appendDecimal()" class="btn-press bg-slate-800/60 hover:bg-slate-700/70 text-slate-100 border border-slate-700/40 font-bold py-3.5 sm:py-4 rounded-2xl text-xl transition-colors">.</button>
+                <button onclick="calculateResult()" class="btn-press bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-3.5 sm:py-4 rounded-2xl text-xl shadow-lg shadow-sky-500/25 transition-all">
+                    =
+                </button>
+            </div>
+            
+            <p class="text-center text-xs text-slate-500 mt-4">
+                <i class="fa-regular fa-keyboard mr-1"></i> Mendukung input keyboard (0-9, +, -, *, /, Enter, Backspace, Esc)
+            </p>
+        </section>
+
+        <!-- ==================== FITUR 2: GAME SOS ==================== -->
+        <section id="section-sos" class="hidden w-full bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl transition-all duration-300">
+            
+            <!-- Pengaturan Ukuran Papan & Reset -->
+            <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <label for="board-size" class="text-xs font-medium text-slate-400">Ukuran Papan:</label>
+                    <select id="board-size" onchange="changeBoardSize(this.value)" class="bg-slate-800 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-sky-500 cursor-pointer">
+                        <option value="4">4 × 4</option>
+                        <option value="5" selected>5 × 5</option>
+                        <option value="6">6 × 6</option>
+                        <option value="7">7 × 7</option>
+                    </select>
+                </div>
+                <button onclick="resetSOSGame()" class="btn-press flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-700 transition-colors">
+                    <i class="fa-solid fa-rotate-right text-sky-400"></i>
+                    <span>Reset Game</span>
+                </button>
+            </div>
+
+            <!-- Papan Skor 2 Pemain -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <!-- Kartu Pemain 1 -->
+                <div id="p1-card" class="relative p-3 rounded-2xl border-2 border-sky-500 bg-sky-500/10 transition-all duration-300 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                            <span class="text-xs sm:text-sm font-bold text-sky-300">Pemain 1</span>
+                        </div>
+                        <span id="p1-badge" class="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">Giliranmu</span>
+                    </div>
+                    <div id="p1-score" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">0</div>
+                </div>
+
+                <!-- Kartu Pemain 2 -->
+                <div id="p2-card" class="relative p-3 rounded-2xl border-2 border-slate-800 bg-slate-800/40 opacity-70 transition-all duration-300 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+                            <span class="text-xs sm:text-sm font-bold text-rose-300">Pemain 2</span>
+                        </div>
+                        <span id="p2-badge" class="hidden mt-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">Giliranmu</span>
+                    </div>
+                    <div id="p2-score" class="text-2xl sm:text-3xl font-extrabold text-white font-mono">0</div>
+                </div>
+            </div>
+
+            <!-- Banner Status / Notifikasi Giliran Ekstra / Pemenang -->
+            <div id="sos-status-banner" class="mb-4 py-2 px-3 rounded-xl bg-slate-950/70 border border-slate-800 text-center text-xs sm:text-sm font-medium text-slate-300 transition-all">
+                Pilih huruf <span class="font-bold text-white">S</span> atau <span class="font-bold text-white">O</span>, lalu klik kotak kosong.
+            </div>
+
+            <!-- Pemilih Huruf 'S' atau 'O' -->
+            <div class="flex items-center justify-center gap-3 mb-5">
+                <span class="text-xs font-medium text-slate-400">Pilih Huruf:</span>
+                <div class="inline-flex p-1 bg-slate-950 border border-slate-800 rounded-2xl">
+                    <button id="btn-letter-S" onclick="selectLetter('S')" class="btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all bg-sky-500 text-white shadow-md shadow-sky-500/30">
+                        S
+                    </button>
+                    <button id="btn-letter-O" onclick="selectLetter('O')" class="btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all text-slate-400 hover:text-white">
+                        O
+                    </button>
+                </div>
+            </div>
+
+            <!-- Container Papan Grid SOS + Overlay Garis SVG -->
+            <div class="relative w-full max-w-[340px] sm:max-w-[380px] mx-auto aspect-square bg-slate-950 p-2.5 rounded-2xl border border-slate-800 shadow-inner">
+                <!-- Grid Kotak -->
+                <div id="sos-grid" class="w-full h-full grid gap-1.5 sm:gap-2">
+                    <!-- Kotak di-generate melalui JS -->
+                </div>
+                
+                <!-- SVG Overlay untuk menggambar garis SOS -->
+                <svg id="sos-svg-overlay" class="absolute inset-0 w-full h-full pointer-events-none p-2.5" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <!-- Garis SOS di-generate melalui JS -->
+                </svg>
+            </div>
+
+            <!-- Aturan Singkat -->
+            <div class="mt-4 text-center text-[11px] text-slate-500">
+                Susun pola <strong class="text-slate-300">S-O-S</strong> (mendatar, menurun, atau diagonal) untuk mendapat +1 poin &amp; giliran ekstra!
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-lg mx-auto mt-6 text-center text-xs text-slate-600">
+        Dibuat dengan HTML, Tailwind CSS &amp; JavaScript
+    </footer>
+
+    <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
+    <script>
+        /* =====================================================================
+           1. NAVIGASI TAB
+           ===================================================================== */
+        let currentTab = 'calc';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const calcSection = document.getElementById('section-calc');
+            const sosSection = document.getElementById('section-sos');
+            const tabCalcBtn = document.getElementById('tab-calc');
+            const tabSosBtn = document.getElementById('tab-sos');
+
+            if (tab === 'calc') {
+                calcSection.classList.remove('hidden');
+                sosSection.classList.add('hidden');
+                
+                tabCalcBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20";
+                tabSosBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
+            } else {
+                calcSection.classList.add('hidden');
+                sosSection.classList.remove('hidden');
+
+                tabSosBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20";
+                tabCalcBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
+            }
+        }
+
+        /* =====================================================================
+           2. LOGIKA KALKULATOR
+           ===================================================================== */
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let shouldResetScreen = false;
+
+        const displayEl = document.getElementById('calc-display');
+        const historyEl = document.getElementById('calc-history');
+
+        // Format angka agar mudah dibaca (menangani angka desimal panjang)
+        function formatDisplayNumber(numStr) {
+            if (numStr === 'Error' || numStr === 'Tidak bisa dibagi 0') return numStr;
+            if (numStr.endsWith('.')) return numStr;
+            
+            const parts = numStr.split('.');
+            const integerPart = parseFloat(parts[0]);
+            if (isNaN(integerPart)) return '0';
+            
+            const formattedInt = integerPart.toLocaleString('id-ID');
+            return parts.length > 1 ? `${formattedInt},${parts[1]}` : formattedInt;
+        }
+
+        // Ubah simbol operator untuk tampilan layar riwayat
+        function getOperatorSymbol(op) {
+            switch(op) {
+                case '+': return '+';
+                case '-': return '−';
+                case '*': return '×';
+                case '/': return '÷';
+                default: return '';
+            }
+        }
+
+        function updateCalcDisplay() {
+            displayEl.textContent = formatDisplayNumber(currentInput);
+            if (operator !== null && previousInput !== '') {
+                historyEl.textContent = `${formatDisplayNumber(previousInput)} ${getOperatorSymbol(operator)}`;
+            } else {
+                historyEl.textContent = previousInput ? previousInput : '';
+            }
+        }
+
+        function appendNumber(number) {
+            if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+                currentInput = '0';
+            }
+            if (shouldResetScreen) {
+                currentInput = '';
+                shouldResetScreen = false;
+            }
+            // Batasi panjang digit agar layar tetap rapi
+            if (currentInput.replace('.', '').length >= 14) return;
+
+            if (currentInput === '0') {
+                currentInput = number;
+            } else {
+                currentInput += number;
+            }
+            updateCalcDisplay();
+        }
+
+        function appendDecimal() {
+            if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+                currentInput = '0';
+            }
+            if (shouldResetScreen) {
+                currentInput = '0';
+                shouldResetScreen = false;
+            }
+            if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateCalcDisplay();
+        }
+
+        function appendOperator(op) {
+            if (currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+                clearCalculator();
+                return;
+            }
+            if (operator !== null && !shouldResetScreen) {
+                calculateResult(true);
+            }
+            previousInput = currentInput;
+            operator = op;
+            shouldResetScreen = true;
+            updateCalcDisplay();
+        }
+
+        function calculateResult(isChaining = false) {
+            if (operator === null || shouldResetScreen) return;
+
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+            if (isNaN(prev) || isNaN(current)) return;
+
+            let computation;
+            switch (operator) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        currentInput = 'Tidak bisa dibagi 0';
+                        previousInput = '';
+                        operator = null;
+                        shouldResetScreen = true;
+                        updateCalcDisplay();
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                default:
+                    return;
+            }
+
+            // Mengatasi masalah presisi floating point JavaScript (misal 0.1 + 0.2)
+            computation = Math.round(computation * 1000000000) / 1000000000;
+
+            if (!isChaining) {
+                historyEl.textContent = `${formatDisplayNumber(previousInput)} ${getOperatorSymbol(operator)} ${formatDisplayNumber(currentInput)} =`;
+                previousInput = '';
+                operator = null;
+            }
+            
+            currentInput = computation.toString();
+            shouldResetScreen = true;
+            displayEl.textContent = formatDisplayNumber(currentInput);
+        }
+
+        function clearCalculator() {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            shouldResetScreen = false;
+            updateCalcDisplay();
+        }
+
+        function deleteLast() {
+            if (shouldResetScreen || currentInput === 'Tidak bisa dibagi 0' || currentInput === 'Error') {
+                clearCalculator();
+                return;
+            }
+            if (currentInput.length === 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) {
+                currentInput = '0';
+            } else {
+                currentInput = currentInput.slice(0, -1);
+            }
+            updateCalcDisplay();
+        }
+
+        // Dukungan Keyboard untuk Kalkulator
+        window.addEventListener('keydown', (e) => {
+            if (currentTab !== 'calc') return;
+
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            if (e.key === '.' || e.key === ',') appendDecimal();
+            if (e.key === '=' || e.key === 'Enter') {
+                e.preventDefault();
+                calculateResult();
+            }
+            if (e.key === 'Backspace') deleteLast();
+            if (e.key === 'Escape' || e.key.toLowerCase() === 'c') clearCalculator();
+            if (['+', '-', '*', '/'].includes(e.key)) appendOperator(e.key);
+        });
+
+
+        /* =====================================================================
+           3. LOGIKA GAME SOS
+           ===================================================================== */
+        let boardSize = 5;
+        let board = [];
+        let currentPlayer = 1; // 1 atau 2
+        let selectedLetter = 'S'; // 'S' atau 'O'
+        let scores = { 1: 0, 2: 0 };
+        let completedLines = []; // Menyimpan koordinat garis SOS yang terbentuk
+        let isGameOver = false;
+
+        const sosGridEl = document.getElementById('sos-grid');
+        const svgOverlayEl = document.getElementById('sos-svg-overlay');
+        const statusBannerEl = document.getElementById('sos-status-banner');
+
+        // Inisialisasi Game SOS
+        function initSOSGame() {
+            board = Array(boardSize).fill(null).map(() => Array(boardSize).fill(''));
+            currentPlayer = 1;
+            scores = { 1: 0, 2: 0 };
+            completedLines = [];
+            isGameOver = false;
+            
+            updateScoreboardUI();
+            renderSOSBoard();
+            renderSOSLines();
+            setStatusBanner(`Giliran <strong class="text-sky-400">Pemain 1</strong>. Pilih huruf lalu klik kotak kosong.`);
+        }
+
+        function changeBoardSize(newSize) {
+            boardSize = parseInt(newSize, 10);
+            initSOSGame();
+        }
+
+        function resetSOSGame() {
+            initSOSGame();
+        }
+
+        function selectLetter(letter) {
+            selectedLetter = letter;
+            const btnS = document.getElementById('btn-letter-S');
+            const btnO = document.getElementById('btn-letter-O');
+
+            // Warna tombol menyesuaikan pemain yang sedang aktif
+            const activeBg = currentPlayer === 1 ? 'bg-sky-500 shadow-sky-500/30' : 'bg-rose-500 shadow-rose-500/30';
+
+            if (letter === 'S') {
+                btnS.className = `btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all text-white shadow-md ${activeBg}`;
+                btnO.className = `btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all text-slate-400 hover:text-white`;
+            } else {
+                btnO.className = `btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all text-white shadow-md ${activeBg}`;
+                btnS.className = `btn-press w-14 py-2 rounded-xl font-extrabold text-lg transition-all text-slate-400 hover:text-white`;
+            }
+        }
+
+        function renderSOSBoard() {
+            sosGridEl.innerHTML = '';
+            sosGridEl.style.gridTemplateColumns = `repeat(${boardSize}, minmax(0, 1fr))`;
+            sosGridEl.style.gridTemplateRows = `repeat(${boardSize}, minmax(0, 1fr))`;
+
+            // Ukuran font dinamis berdasarkan ukuran papan
+            const fontSizeClass = boardSize <= 4 ? 'text-3xl sm:text-4xl' : 
+                                  boardSize === 5 ? 'text-2xl sm:text-3xl' : 
+                                  boardSize === 6 ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl';
+
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    const cellBtn = document.createElement('button');
+                    const cellValue = board[r][c];
+                    
+                    cellBtn.className = `w-full h-full rounded-xl flex items-center justify-center font-extrabold ${fontSizeClass} transition-all duration-150 select-none ${
+                        cellValue === '' 
+                        ? 'bg-slate-900 hover:bg-slate-800/90 border border-slate-800/80 cursor-pointer active:scale-95' 
+                        : 'bg-slate-800/90 border border-slate-700/70 cursor-default'
+                    }`;
+
+                    if (cellValue !== '') {
+                        const span = document.createElement('span');
+                        span.textContent = cellValue;
+                        span.className = `animate-pop ${cellValue === 'S' ? 'text-sky-300' : 'text-amber-300'}`;
+                        cellBtn.appendChild(span);
+                    } else {
+                        cellBtn.onclick = () => handleCellClick(r, c);
+                    }
+
+                    sosGridEl.appendChild(cellBtn);
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (isGameOver || board[r][c] !== '') return;
+
+            // Letakkan huruf pada papan
+            board[r][c] = selectedLetter;
+            renderSOSBoard();
+
+            // Cek apakah terbentuk pola SOS baru
+            const newLines = checkNewSOS(r, c, selectedLetter);
+
+            if (newLines.length > 0) {
+                // Tambahkan garis dan skor ke pemain saat ini
+                newLines.forEach(line => {
+                    completedLines.push({
+                        ...line,
+                        player: currentPlayer
+                    });
+                });
+                scores[currentPlayer] += newLines.length;
+                renderSOSLines();
+                updateScoreboardUI();
+
+                const playerColor = currentPlayer === 1 ? 'text-sky-400' : 'text-rose-400';
+                setStatusBanner(`🎉 <strong class="${playerColor}">Pemain ${currentPlayer}</strong> mencetak <strong>+${newLines.length} SOS</strong>! Dapat giliran ekstra!`);
+            } else {
+                // Ganti giliran pemain jika tidak mencetak SOS
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+                updateScoreboardUI();
+                const playerColor = currentPlayer === 1 ? 'text-sky-400' : 'text-rose-400';
+                setStatusBanner(`Giliran <strong class="${playerColor}">Pemain ${currentPlayer}</strong>.`);
+            }
+
+            // Perbarui warna tombol pemilih huruf agar sesuai pemain aktif
+            selectLetter(selectedLetter);
+
+            // Cek apakah papan sudah penuh (Game Over)
+            if (isBoardFull()) {
+                endSOSGame();
+            }
+        }
+
+        // Deteksi semua pola S-O-S yang melibatkan sel (r, c) yang baru saja diisi
+        function checkNewSOS(r, c, letter) {
+            const found = [];
+            // 4 sumbu arah: Horizontal, Vertikal, Diagonal Utama, Diagonal Sekunder
+            const directions = [
+                [0, 1],  // Kanan - Kiri
+                [1, 0],  // Bawah - Atas
+                [1, 1],  // Diagonal \
+                [1, -1]  // Diagonal /
+            ];
+
+            if (letter === 'O') {
+                // Jika huruf yang diletakkan adalah 'O', ia harus berada di tengah: S - [O] - S
+                for (const [dr, dc] of directions) {
+                    const r1 = r - dr, c1 = c - dc;
+                    const r2 = r + dr, c2 = c + dc;
+                    if (isValidCell(r1, c1) && isValidCell(r2, c2)) {
+                        if (board[r1][c1] === 'S' && board[r2][c2] === 'S') {
+                            found.push({ start: [r1, c1], end: [r2, c2] });
+                        }
+                    }
+                }
+            } else if (letter === 'S') {
+                // Jika huruf yang diletakkan adalah 'S', ia bisa di ujung awal ([S] - O - S) atau ujung akhir (S - O - [S])
+                const allDirs = [
+                    [0, 1], [0, -1],
+                    [1, 0], [-1, 0],
+                    [1, 1], [-1, -1],
+                    [1, -1], [-1, 1]
+                ];
+                for (const [dr, dc] of allDirs) {
+                    const rMid = r + dr, cMid = c + dc;
+                    const rEnd = r + 2 * dr, cEnd = c + 2 * dc;
+                    if (isValidCell(rMid, cMid) && isValidCell(rEnd, cEnd)) {
+                        if (board[rMid][cMid] === 'O' && board[rEnd][cEnd] === 'S') {
+                            found.push({ start: [r, c], end: [rEnd, cEnd] });
+                        }
+                    }
+                }
+            }
+
+            return found;
+        }
+
+        function isValidCell(r, c) {
+            return r >= 0 && r < boardSize && c >= 0 && c < boardSize;
+        }
+
+        function isBoardFull() {
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    if (board[r][c] === '') return false;
+                }
+            }
+            return true;
+        }
+
+        // Gambar garis SVG di atas kotak yang membentuk SOS
+        function renderSOSLines() {
+            svgOverlayEl.innerHTML = '';
+            const cellPercent = 100 / boardSize;
+
+            completedLines.forEach(line => {
+                const x1 = (line.start[1] + 0.5) * cellPercent;
+                const y1 = (line.start[0] + 0.5) * cellPercent;
+                const x2 = (line.end[1] + 0.5) * cellPercent;
+                const y2 = (line.end[0] + 0.5) * cellPercent;
+
+                const svgLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                svgLine.setAttribute('x1', x1);
+                svgLine.setAttribute('y1', y1);
+                svgLine.setAttribute('x2', x2);
+                svgLine.setAttribute('y2', y2);
+                svgLine.setAttribute('stroke', line.player === 1 ? '#38bdf8' : '#fb7185');
+                svgLine.setAttribute('stroke-width', boardSize >= 6 ? '2.2' : '2.8');
+                svgLine.setAttribute('stroke-linecap', 'round');
+                svgLine.setAttribute('opacity', '0.85');
+                svgLine.classList.add('sos-line');
+
+                svgOverlayEl.appendChild(svgLine);
+            });
+        }
+
+        function updateScoreboardUI() {
+            document.getElementById('p1-score').textContent = scores[1];
+            document.getElementById('p2-score').textContent = scores[2];
+
+            const p1Card = document.getElementById('p1-card');
+            const p2Card = document.getElementById('p2-card');
+            const p1Badge = document.getElementById('p1-badge');
+            const p2Badge = document.getElementById('p2-badge');
+
+            if (isGameOver) {
+                p1Card.className = "relative p-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 transition-all duration-300 flex items-center justify-between";
+                p2Card.className = "relative p-3 rounded-2xl border-2 border-slate-700 bg-slate-800/60 transition-all duration-300 flex items-center justify-between";
+                p1Badge.classList.add('hidden');
+                p2Badge.classList.add('hidden');
+                return;
+            }
+
+            if (currentPlayer === 1) {
+                p1Card.className = "relative p-3 rounded-2xl border-2 border-sky-500 bg-sky-500/10 transition-all duration-300 flex items-center justify-between shadow-lg shadow-sky-500/10";
+                p2Card.className = "relative p-3 rounded-2xl border-2 border-slate-800 bg-slate-800/40 opacity-65 transition-all duration-300 flex items-center justify-between";
+                p1Badge.classList.remove('hidden');
+                p1Badge.classList.add('inline-block');
+                p2Badge.classList.add('hidden');
+                p2Badge.classList.remove('inline-block');
+            } else {
+                p2Card.className = "relative p-3 rounded-2xl border-2 border-rose-500 bg-rose-500/10 transition-all duration-300 flex items-center justify-between shadow-lg shadow-rose-500/10";
+                p1Card.className = "relative p-3 rounded-2xl border-2 border-slate-800 bg-slate-800/40 opacity-65 transition-all duration-300 flex items-center justify-between";
+                p2Badge.classList.remove('hidden');
+                p2Badge.classList.add('inline-block');
+                p1Badge.classList.add('hidden');
+                p1Badge.classList.remove('inline-block');
+            }
+        }
+
+        function setStatusBanner(htmlText) {
+            statusBannerEl.innerHTML = htmlText;
+        }
+
+        function endSOSGame() {
+            isGameOver = true;
+            updateScoreboardUI();
+
+            if (scores[1] > scores[2]) {
+                setStatusBanner(`🏆 Permainan Selesai! <strong class="text-sky-400">Pemain 1 Menang</strong> (${scores[1]} - ${scores[2]})!`);
+            } else if (scores[2] > scores[1]) {
+                setStatusBanner(`🏆 Permainan Selesai! <strong class="text-rose-400">Pemain 2 Menang</strong> (${scores[2]} - ${scores[1]})!`);
+            } else {
+                setStatusBanner(`🤝 Permainan Selesai! Hasil <strong class="text-amber-400">Seri</strong> (${scores[1]} - ${scores[2]})!`);
+            }
+        }
+
+        // Jalankan inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            updateCalcDisplay();
+            initSOSGame();
+        });
+    </script>
+</body>
+</html>
